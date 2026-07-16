@@ -1,0 +1,258 @@
+---
+title: "Final Project"
+author: "Kamilla Mridan"
+date: "2026-04-22"
+output: html_document
+---
+
+```{r setup}
+
+```
+
+
+
+```{r}
+# Load libraries
+
+winequality_red_1_ <- read_csv("C:/Users/student/AppData/Local/Microsoft/Windows/INetCache/IE/I3HR91ZT/winequality-red[1].csv")
+
+
+library(readr)
+winequality_red_1_ <- read_csv("C:/Users/student/AppData/Local/Microsoft/Windows/INetCache/IE/I3HR91ZT/winequality-red[1].csv")
+
+head(winequality_red_1_ )
+
+
+ 
+
+# 4. View the result
+print(winequality_red_1_ )
+
+ggplot(winequality_red_1_, aes(x = quality)) +
+  geom_histogram(binwidth = 0.5, fill = "darkred", color = "white", alpha = 0.8) +
+  theme_minimal() +
+  labs(title = "Distribution of Red Wine Quality Ratings",
+       subtitle = "AA205 Final Project Analysis",
+       x = "Quality Score (0-10)",
+       y = "Count of Observations") +
+  theme(plot.title = element_text(face = "bold", size = 16, color = "darkred"),
+        panel.grid.minor = element_blank())
+
+
+```
+
+```{r}
+library(dplyr)
+wine_data <- read.csv("C:/Users/student/AppData/Local/Microsoft/Windows/INetCache/IE/I3HR91ZT/winequality-red[1].csv", sep = ";")
+
+names(wine_data)
+summary_stats <- wine_data %>%
+  select(11, 2, 10, 12) %>% 
+  summarise(across(everything(), list(
+    Mean = ~mean(.x, na.rm = TRUE),
+    Median = ~median(.x, na.rm = TRUE),
+    Std_Dev = ~sd(.x, na.rm = TRUE),
+    Max = ~max(.x, na.rm = TRUE)
+  )))
+
+print(summary_stats)
+```
+
+```{r}
+ggplot(wine_data, aes(x = quality)) +
+  # Use a fill color that matches the wine theme
+  geom_histogram(binwidth = 0.5, fill = "#4A0404", color = "white") +
+  # Set the scale to show every whole number on the x-axis
+  scale_x_continuous(breaks = seq(3, 8, by = 1)) +
+  theme_minimal() +
+  labs(title = "Distribution of Red Wine Quality Ratings",
+       subtitle = "Slide 6: Dataset Overview",
+       x = "Quality Score (3-8)",
+       y = "Number of Wine Samples") +
+  # Make the title look professional
+  theme(plot.title = element_text(face = "bold", size = 14, color = "#4A0404"))
+```
+```{r}
+ggplot(wine_data, aes(x = alcohol, y = quality)) +
+  # Use geom_jitter to spread out points that overlap on whole numbers
+  geom_jitter(alpha = 0.3, color = "#4A0404") + 
+  # Add the linear regression line
+  geom_smooth(method = "lm", color = "#D4AF37", size = 1.2, se = TRUE) +
+  theme_minimal() +
+  labs(title = "Relationship Between Alcohol Content and Quality",
+       subtitle = "Slide 7: Identifying the Strongest Predictor",
+       x = "Alcohol Percentage (%)",
+       y = "Quality Score (3-8)") +
+  theme(plot.title = element_text(face = "bold", size = 16, color = "#4A0404"))
+```
+
+```{r}
+acidity_by_quality <- wine_data %>%
+  group_by(quality) %>%
+  summarise(mean_acidity = mean(volatile.acidity))
+print(acidity_by_quality)
+
+ggplot(acidity_by_quality, aes(x = factor(quality), y = mean_acidity)) +
+  geom_bar(stat = "identity", fill = "#4A0404") +
+  labs(title = "Average Volatile Acidity per Quality Level",
+       x = "Expert Quality Rating",
+       y = "Mean Volatile Acidity (g/dm3)") +
+  theme_minimal()
+```
+
+```{r}
+ wine_data$rep <- ifelse(wine_data$quality>=6, 1, 0)
+
+# Load data
+
+
+# Create a binary column: 1 if quality >= 7 (Premium), 0 otherwise (Standard)
+wine_data$is_premium <- ifelse(wine_data$quality >= 7, 1, 0)
+
+# Check how many 'Premium' wines we have
+table(wine_data$is_premium)
+
+logit_model <- glm(is_premium ~ alcohol + volatile.acidity + sulphates, 
+                   data = wine_data, 
+                   family = "binomial")
+
+summary(logit_model)
+
+ggplot(wine_data, aes(x = alcohol, y = is_premium)) +
+  geom_jitter(height = 0.05, alpha = 0.3, color = "darkred") +
+  geom_smooth(method = "glm", method.args = list(family = "binomial"), color = "blue") +
+  labs(title = "Probability of Being 'Premium' Wine by Alcohol Content",
+       x = "Alcohol Percentage",
+       y = "Probability (0 to 1)") +
+  theme_minimal()
+
+```
+```{r}
+TN <- 1350  # True Negatives (Correctly predicted Standard)
+TP <- 74    # True Positives (Correctly predicted Premium)
+FP <- 32    # False Positives (Incorrectly predicted Premium)
+FN <- 143   # False Negatives (Incorrectly predicted Standard)
+total <- TN + TP + FP + FN
+
+accuracy <- (TP + TN) / total
+print(paste("Accuracy:", round(accuracy, 4)))
+
+misclassification_rate <- (FP + FN) / total
+print(paste("Misclassification Rate:", round(misclassification_rate, 4)))
+```
+
+```{r}
+library(ggplot2)
+
+ggplot(wine_data, aes(x = factor(quality), y = volatile.acidity, fill = factor(quality))) +
+  geom_boxplot(outlier.color = "red", alpha = 0.7) +
+  # Adds a point for the mean to show the clear downward trend
+  stat_summary(fun = mean, geom = "point", shape = 20, size = 3, color = "black") +
+  scale_fill_brewer(palette = "Reds") +
+  theme_minimal() +
+  labs(title = "Impact of Volatile Acidity on Wine Quality",
+       subtitle = "Slide 11: Analyzing Chemical Defects",
+       x = "Expert Quality Rating (3-8)",
+       y = "Volatile Acidity (g/dm3)") +
+  theme(legend.position = "none",
+        plot.title = element_text(face = "bold", size = 16, color = "#4A0404"))
+```
+
+```{r}
+# 1. Build your Multiple Linear Regression model
+# Replace 'wine_data' with the name of your dataset variable
+model <- lm(quality ~ alcohol + volatile.acidity + sulphates, data = winequality_red_1_ )
+
+# 2. Get the full statistical summary
+summary_stats <- summary(model)
+
+# 3. Print the summary to see all values
+summary_stats
+```
+
+
+
+
+
+
+
+
+
+
+```{r}
+# Load libraries
+library(ggplot2)
+library(dplyr)
+
+# Load the red wine dataset
+# Note: The delimiter in your file is a semicolon (;)
+wine_data <- read.csv("C:/Users/student/AppData/Local/Microsoft/Windows/INetCache/IE/I3HR91ZT/winequality-red[1].csv", sep = ";")
+
+# View the first few rows to make sure it loaded correctly
+head(wine_data)
+
+ggplot(wine_data, aes(x = quality)) +
+  geom_histogram(binwidth = 0.5, fill = "darkred", color = "white", alpha = 0.8) +
+  theme_minimal() +
+  labs(title = "Distribution of Red Wine Quality Ratings",
+       subtitle = "AA205 Final Project Analysis",
+       x = "Quality Score (0-10)",
+       y = "Count of Observations") +
+  theme(plot.title = element_text(face = "bold", size = 16, color = "darkred"),
+        panel.grid.minor = element_blank())
+
+# 1. Ensure your model is built with the red wine variables
+wine_model <- lm(quality ~ alcohol + volatile.acidity + sulphates, data = wine_data)
+
+# 2. Set up a 2x2 plotting area to see all assumptions at once
+par(mfrow = c(2, 2))
+
+# 3. Generate the 4 diagnostic plots
+plot(wine_model, col = "#800020", pch = 16) # Uses 'wine red' color for dots
+```
+```{r}
+# This assumes your data is named 'wine_data'
+# We look at the correlation specifically for the 'alcohol' column
+cor_matrix <- cor(wine_data)
+cor_alcohol <- sort(cor_matrix[,"alcohol"], decreasing = TRUE)
+print(cor_alcohol)
+
+
+# Start with a full model (all variables predicting alcohol)
+full_model <- lm(alcohol ~ ., data = wine_data)
+
+# Use the step function to remove variables that don't matter
+best_model <- step(full_model, direction = "both")
+
+# See the final result
+summary(best_model)
+
+
+
+
+# 1. Install the library (if you haven't yet)
+if(!require(pscl)) install.packages("pscl")
+library(pscl)
+
+# 2. Run the pR2 function on your logistic model
+# Replace 'log_model' with whatever you named your model
+pR2()
+# Generate predictions
+probabilities <- predict(log_model, type = "response")
+predictions <- ifelse(probabilities > 0.5, "Good", "Bad")
+
+# Create the confusion matrix
+table(Actual = wine_data$quality_bin, Predicted = predictions)
+
+# Calculate Accuracy
+mean(predictions == wine_data$quality_bin)
+```
+```{r}
+# If you don't have pscl installed: install.packages("pscl")
+install.packages("pscl")
+library(pscl)
+
+# Replace 'log_model' with your model's name
+pR2(wine_model)["McFadden"]
+```
+
